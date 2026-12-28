@@ -113,13 +113,39 @@ tm_normalization_wedge
 ```@docs
 kc_ewg
 te_ewg_fields
-tm_ewg_fields 
+tm_ewg_fields
+te_normalization_ewg
+tm_normalization_ewg
 cart2elliptic
 metric_and_unit_elliptic
 ce_m
 se_m
 Ce_m
 Se_m
+```
+
+## Confocal elliptic coaxial waveguide
+
+```@docs
+EllipticCoax
+ConfocalEllipticCoaxMode
+kc_elliptic_coax
+te_elliptic_coax_fields
+tm_elliptic_coax_fields
+tem_elliptic_coax_fields
+te_normalization_elliptic_coax
+tm_normalization_elliptic_coax
+first_n_modes_elliptic_coax
+```
+
+## Elliptic radial waveguide
+
+```@docs
+AnalyticEMModes.EllipticRadialMode
+kt_elliptic_radial
+te_normalization_elliptic_radial
+tm_normalization_elliptic_radial
+first_n_modes_elliptic_radial
 ```
 
 ## Spherical modes

@@ -2,7 +2,7 @@
     ShareDefaultModule = true
 ```
 
-```@setup
+```@setup main
 include("../Assets/docs_include.jl")
 ```
 
@@ -27,8 +27,8 @@ name = "../Assets/mesh/rectangular_wg1.msh"
 rwg_mesh(W, H; dl = 0.025, name = name)
 model = GmshDiscreteModel(name, renumber = false)
 
-A_te, B_te, U_te, V_te = engeimode_gridap(model, :TE, order = 2)
-A_tm, B_tm, U_tm, V_tm = engeimode_gridap(model, :TM, order = 2)
+A_te, B_te, U_te, V_te = eigenmode_gridap(model, :TE, order = 2)
+A_tm, B_tm, U_tm, V_tm = eigenmode_gridap(model, :TM, order = 2)
 
 nev = 10
 λ_te, ϕ_te = eigs(A_te, B_te; nev=nev, which=:SM, maxiter=5300)
@@ -98,7 +98,7 @@ The normalized RMSE of approximately 0.0001 demonstrates excellent agreement bet
 
 We now compute a comprehensive gallery of rectangular waveguide modes using the analytical functions `te_rwg_fields` and `tm_rwg_fields`. The following visualization displays 24 modes ordered by increasing cutoff frequency, showing both TE and TM types.
 
-```@example
+```@example main
 
 freq = 10e9
 fig = Figure(size = (1200, 900))
@@ -159,7 +159,7 @@ For rectangular waveguides, the cutoff frequency depends on both dimensions acco
 
 In many practical applications, the transverse field components (Ex, Ey, Hx, Hy) are of primary interest, not just the longitudinal component. For TE modes, we visualize the transverse electric field (Ex, Ey), while for TM modes we show the transverse magnetic field (Hx, Hy).
 
-```@example
+```@example main
 
 fig = Figure(size = (1200, 900))
 name = "../Assets/mesh/rectangular_wg3.msh"
@@ -219,7 +219,7 @@ m, n = 1, 1
 
 model = GmshDiscreteModel(name, renumber = false)
 
-A_te, B_te, U_te, V_te = engeimode_gridap(model, :TE, order = 2)
+A_te, B_te, U_te, V_te = eigenmode_gridap(model, :TE, order = 2)
 λ_te, ϕ_te = eigs(A_te, B_te; nev=nev, which=:SM, maxiter=5300)
 
 uh = FEFunction(V_te, real.(ϕ_te[:, mn]), get_dirichlet_dof_values(V_te))

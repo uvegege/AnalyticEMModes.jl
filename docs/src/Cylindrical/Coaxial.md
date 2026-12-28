@@ -2,7 +2,7 @@
     ShareDefaultModule = true
 ```
 
-```@setup
+```@setup main
 include("../Assets/docs_include.jl")
 ```
 
@@ -28,8 +28,8 @@ R1 = 1
 R2 = 0.1
 #coaxwg_mesh(R1, R2; dl = 0.1, name = name)
 model = GmshDiscreteModel(name, renumber = false)
-A_te, B_te, U_te, V_te = engeimode_gridap(model, :TE, order = 2)
-A_tm, B_tm, U_tm, V_tm = engeimode_gridap(model, :TM, order = 2)
+A_te, B_te, U_te, V_te = eigenmode_gridap(model, :TE, order = 2)
+A_tm, B_tm, U_tm, V_tm = eigenmode_gridap(model, :TM, order = 2)
 
 nev = 6
 λ_te, ϕ_te = eigs(A_te, B_te; nev=nev, which=:SM, maxiter=6200)
@@ -105,7 +105,7 @@ This small RMSE (root mean square error) of approximately 0.00027 confirms the a
 
 We now visualize the first 24 TE modes computed analytically using `te_coax_fields`. The modes are ordered by increasing cutoff frequency. For a coaxial guide with outer radius R1 = 1 and inner radius R2 = 0.1 (ratio 10:1), the mode patterns show the characteristic interference between fields reflected from the inner and outer conductors.
 
-```@example
+```@example main
 
 using CairoMakie
 
@@ -157,7 +157,7 @@ The TE mode patterns display the magnitude of the longitudinal magnetic field Hz
 
 The **TM modes** for the same geometry different ordering and patterns:
 
-```@example
+```@example main
 
 modekind = [(0, 1) ,(1, 1) ,(2, 1) ,(3, 1) ,(0, 2), 
             (1, 2) ,(4, 1) ,(2, 2) ,(5, 1) ,(3, 2),
@@ -191,7 +191,7 @@ TM modes satisfy the boundary condition that Ez = 0 at both conductor surfaces. 
 
 To demonstrate how geometry affects mode patterns, we now examine a coaxial guide with a larger inner conductor. The following visualization shows the first 24 higher-order modes (excluding the TEM mode) for a radius ratio R1/R2 = 1/0.65, corresponding to a much thinner annular region.
 
-```@example
+```@example main
 
 R1 = 1
 R2 = 0.65

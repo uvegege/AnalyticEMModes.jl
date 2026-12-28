@@ -54,31 +54,23 @@ struct EllipticRadialMode{T, Q, C}
     hankel_sign::Int
 end
 
-function elliptic_radial_coeff(m, q, even)
-    a = even ? MathieuCharA(m, q) : MathieuCharB(m, q)
-    return even ? mathieu_a_coeff(m, q, a, 100) : mathieu_b_coeff(m, q, a, 100)
-end
-
 function EllipticRadialMode(focal_distance, height, m, n, even, kind, f, μᵣ, εᵣ; outgoing=true)
     check_elliptic_radial(focal_distance, height)
     elliptic_radial_indices(m, n, even, kind)
     kt = kt_elliptic_radial(focal_distance, height, n, f, μᵣ, εᵣ)
     q = (kt * focal_distance)^2 / 4
     abs(q) > 0 || throw(ArgumentError("elliptic radial Mathieu-Hankel fields are singular at exact cutoff"))
-    coeff = elliptic_radial_coeff(m, q, even)
+    coeff = mathieu_series(m, q, even)
     hankel_sign = outgoing ? 1 : -1
     return EllipticRadialMode(focal_distance, height, m, n, even, kind, kt, q, coeff, hankel_sign)
 end
 
 function elliptic_radial_angular(mode::EllipticRadialMode, η)
-    return mode.even ? ce_kernel(mode.m, mode.coeff, mode.q, η) : se_kernel(mode.m, mode.coeff, mode.q, η)
+    return angular_value(mode.coeff, η)
 end
 
 function elliptic_radial_radial(mode::EllipticRadialMode, ξ)
-    U1, U1ξ = mode.even ? Mce_kernel(1, mode.m, mode.coeff, mode.q, ξ) : Mse_kernel(1, mode.m, mode.coeff, mode.q, ξ)
-    U2, U2ξ = mode.even ? Mce_kernel(2, mode.m, mode.coeff, mode.q, ξ) : Mse_kernel(2, mode.m, mode.coeff, mode.q, ξ)
-    s = im * mode.hankel_sign
-    return U1 + s * U2, U1ξ + s * U2ξ
+    return radial_mathieu(mode.hankel_sign == 1 ? 3 : 4, mode.coeff, ξ)
 end
 
 function elliptic_radial_modal_f(mode::EllipticRadialMode, ξ, η)

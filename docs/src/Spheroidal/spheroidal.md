@@ -2,7 +2,7 @@
     ShareDefaultModule = true
 ```
 
-```@setup
+```@setup main
 include("../Assets/docs_include.jl")
 ```
 
@@ -25,7 +25,7 @@ This section exposes the spheroidal vector-wave API currently available in `Anal
 using AnalyticEMModes
 
 k = 2π
-mode = SpheroidalB(1, 1, 2.4)  # prolate; for oblate use complex c
+mode = SpheroidalB(1, 1, 2.4)  # prolate; for oblate use Complex(2.4)
 
 ξ, η, ϕ = 1.4, 0.2, 0.8
 Mξ, Mη, Mϕ, Nξ, Nη, Nϕ = mn_spheroidal_vector(ξ, η, ϕ, mode, k; family=:z, even=true, radial=4)
@@ -67,7 +67,7 @@ This keeps the standard `curl(M) = kN` relation explicit at the raw-basis level.
 
 ## Visualization on Spheroidal Mesh
 
-```@example
+```@example main
 f = 10e9
 μr, εr = 1.0, 1.0
 k = wavenumber(f, μr, εr)

@@ -2,7 +2,7 @@
     ShareDefaultModule = true
 ```
 
-```@setup
+```@setup main
 include("../Assets/docs_include.jl")
 ```
 
@@ -16,7 +16,7 @@ Common examples include parallel-plate disk structures and sector-shaped geometr
 
 The following visualization shows the Hρ field for the first 12 TE modes, rendered on a 3D cylindrical sector:
 
-```@example
+```@example main
 
 H = 1
 R = 1
@@ -54,7 +54,7 @@ The mode indices (m, n) determine the number of azimuthal and vertical variation
 
 We can also visualize the real (or imaginary) part:
 
-```@example
+```@example main
 fig = Figure(size = (1200, 900))
 for (idplot, (m, n)) in enumerate(modekind)
     stitle = L"TE_{%$m%$n}"
@@ -72,7 +72,7 @@ fig
 
 The following shows the Eρ field patterns for the first 12 TM modes:
 
-```@example
+```@example main
 
 fig = Figure(size = (1200, 900))
 
@@ -95,7 +95,7 @@ fig
 
 TM modes satisfy boundary conditions where Eρ = 0 at the top and bottom conducting plates (at z = 0 and z = H).
 
-```@example
+```@example main
 fig = Figure(size = (1200, 900))
 for (idplot, (m, n)) in enumerate(modekind)
     stitle = L"TM_{%$m%$n}"
@@ -115,7 +115,7 @@ Wedge waveguides are angular sectors bounded by two radial conducting walls at a
 
 The following visualization shows the Hz field (longitudinal magnetic component) for the first 12 TE modes in a wedge with angle φ₀ = π/3 (60 degrees):
 
-```@example
+```@example main
 
 H = 1
 R = 1

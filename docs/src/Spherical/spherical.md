@@ -2,7 +2,7 @@
     ShareDefaultModule = true
 ```
 
-```@setup
+```@setup main
 include("../Assets/docs_include.jl")
 ```
 
@@ -13,7 +13,7 @@ For the computation of spherical modes, for reasons of efficiency and implementa
 
 With `lmax = 6` you have 49 **TE** modes.
 
-```@example
+```@example main
 
 lmax = 6
 R = 1
@@ -77,7 +77,7 @@ fig
 
 You can also visualize the raw spherical vector-wave basis directly.
 
-```@example
+```@example main
 lmax = 4
 f = 10e9
 μr, εr = 1.0, 1.0

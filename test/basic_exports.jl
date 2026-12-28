@@ -203,6 +203,68 @@ end
     @test length(first_n_modes_sph(6)) == 6
 end
 
+@testset "Mathieu functions" begin
+    zs = [0.1 0.7; 1.3 2.0]
+    for f in (ce_m, se_m, Ce_m, Se_m), m in (1, 4)
+        @test f(m, 2.5, zs) == [f(m, 2.5, z) for z in zs]
+    end
+    @test_throws ArgumentError ce_m(-1, 2.5, 0.3)
+    @test_throws ArgumentError se_m(0, 2.5, 0.3)
+    @test_throws ArgumentError kc_ewg(1.0, 0.5, -3, 1, true, :TE)
+end
+
+@testset "Elliptic cutoff wavenumbers" begin
+    # Nearly circular ellipse against the circular guide of the mean radius
+    a, b = 1.0, 0.999
+    for m in 0:4, n in 1:3, T in (:TE, :TM), even in (true, false)
+        !even && m == 0 && continue
+        @test kc_ewg(a, b, m, n, even, T) ≈ kc_cwg((a + b) / 2, m, n, T) rtol = 2e-3
+    end
+    # The even TE11 mode is the fundamental one at any axial ratio
+    for b in (0.2, 0.5, 0.8, 0.9, 0.99)
+        @test first_n_modes_ewg(1, 1.0, b)[1][1:3] == (:TEe, 1, 1)
+    end
+end
+
+@testset "Confocal elliptic coax" begin
+    # Nearly circular boundaries against the circular coax of the mean radii
+    c = 0.1
+    ξ1, ξ2 = asinh(0.5 / c), asinh(1.0 / c)
+    R1, R2 = (0.5 + c * cosh(ξ1)) / 2, (1.0 + c * cosh(ξ2)) / 2
+    for m in 1:3, n in 1:2, T in (:TE, :TM), even in (true, false)
+        @test kc_elliptic_coax(c, ξ1, ξ2, m, n, even, T) ≈ kc_coax(R1, R2, m, n, T) rtol = 1e-2
+    end
+
+    c, ξ1, ξ2 = EllipticCoax(sqrt(0.6^2 + 0.3^2), 0.3, sqrt(0.6^2 + 0.7^2), 0.7)
+    f, N = 2e9, 60
+    # Midpoint rule for the power through the cross section
+    function power(fields)
+        dξ, dη = (ξ2 - ξ1) / N, 2π / N
+        return sum(1:N) do i
+            sum(1:N) do j
+                ξ, η = ξ1 + (i - 0.5) * dξ, (j - 0.5) * dη
+                E1, E2, _, H1, H2, _ = fields(ξ, η)
+                h² = c^2 * (sinh(ξ)^2 + sin(η)^2)
+                real(E1 * conj(H2) - E2 * conj(H1)) / 2 * h² * dξ * dη
+            end
+        end
+    end
+    @test power((ξ, η) -> tem_elliptic_coax_fields(ξ, η, c, ξ1, ξ2, 1.0, 1.0)) ≈ 1 rtol = 1e-3
+    for (T, fields, normalization) in ((:TE, te_elliptic_coax_fields, te_normalization_elliptic_coax),
+                                       (:TM, tm_elliptic_coax_fields, tm_normalization_elliptic_coax)),
+        (m, even) in ((1, true), (2, false))
+        mode = ConfocalEllipticCoaxMode(c, ξ1, ξ2, m, 1, even, T)
+        A = normalization(mode, phase_constant(mode.kc, f, 1.0, 1.0), f, 1.0, 1.0)
+        @test power((ξ, η) -> A .* fields(mode, ξ, η, f, 1.0, 1.0)) ≈ 1 rtol = 2e-3
+        # Tangential electric field vanishes on both conductors
+        scale = maximum(abs, fields(mode, (ξ1 + ξ2) / 2, 0.7, f, 1.0, 1.0)[1:3])
+        for ξ in (ξ1, ξ2)
+            _, Eη, Ez = fields(mode, ξ, 0.7, f, 1.0, 1.0)
+            @test hypot(abs(Eη), abs(Ez)) < 1e-9 * scale
+        end
+    end
+end
+
 @testset "Elliptic radial normalization" begin
     focal_distance = 0.35
     height = 0.8

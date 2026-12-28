@@ -59,28 +59,15 @@ struct ConfocalEllipticCoaxMode{T, C}
     radial_b::T
 end
 
-function elliptic_coax_coeff(m, q, even)
-    a = even ? MathieuCharA(m, q) : MathieuCharB(m, q)
-    return even ? mathieu_a_coeff(m, q, a, 100) : mathieu_b_coeff(m, q, a, 100)
-end
-
-function elliptic_coax_radial(kind_index, m, coeff, q, ξ, even)
-    return even ? Mce_kernel(kind_index, m, coeff, q, ξ) : Mse_kernel(kind_index, m, coeff, q, ξ)
-end
-
-function elliptic_coax_angular(m, coeff, q, η, even)
-    return even ? ce_kernel(m, coeff, q, η) : se_kernel(m, coeff, q, η)
-end
-
-function elliptic_coax_boundary_coefficients(m, q, coeff, ξ1, even, kind)
-    R1, R1p = elliptic_coax_radial(1, m, coeff, q, ξ1, even)
-    R2, R2p = elliptic_coax_radial(2, m, coeff, q, ξ1, even)
+function elliptic_coax_boundary_coefficients(coeff, ξ1, kind)
+    R1, R1p = radial_mathieu(1, coeff, ξ1)
+    R2, R2p = radial_mathieu(2, coeff, ξ1)
     return kind == :TE ? (1.0, -R1p / R2p) : (1.0, -R1 / R2)
 end
 
 function elliptic_coax_radial_value(mode::ConfocalEllipticCoaxMode, ξ)
-    U1, U1p = elliptic_coax_radial(1, mode.m, mode.coeff, mode.q, ξ, mode.even)
-    U2, U2p = elliptic_coax_radial(2, mode.m, mode.coeff, mode.q, ξ, mode.even)
+    U1, U1p = radial_mathieu(1, mode.coeff, ξ)
+    U2, U2p = radial_mathieu(2, mode.coeff, ξ)
     U = mode.radial_a * U1 + mode.radial_b * U2
     Up = mode.radial_a * U1p + mode.radial_b * U2p
     return U, Up
@@ -88,23 +75,22 @@ end
 
 function elliptic_coax_determinant(q, focal_distance, inner_xi, outer_xi, m, even, kind)
     check_confocal_elliptic_coax(focal_distance, inner_xi, outer_xi)
-    coeff = elliptic_coax_coeff(m, q, even)
+    coeff = mathieu_series(m, q, even)
     ξ1 = inner_xi
     ξ2 = outer_xi
-    U11, U11p = elliptic_coax_radial(1, m, coeff, q, ξ1, even)
-    U21, U21p = elliptic_coax_radial(2, m, coeff, q, ξ1, even)
-    U12, U12p = elliptic_coax_radial(1, m, coeff, q, ξ2, even)
-    U22, U22p = elliptic_coax_radial(2, m, coeff, q, ξ2, even)
+    U11, U11p = radial_mathieu(1, coeff, ξ1)
+    U21, U21p = radial_mathieu(2, coeff, ξ1)
+    U12, U12p = radial_mathieu(1, coeff, ξ2)
+    U22, U22p = radial_mathieu(2, coeff, ξ2)
     return kind == :TE ? U11p * U22p - U12p * U21p : U11 * U22 - U12 * U21
 end
-
-elliptic_coax_determinant_tuple(q, focal_distance, inner_xi, outer_xi, m, even, kind) = (elliptic_coax_determinant(q, focal_distance, inner_xi, outer_xi, m, even, kind), 0.0)
 
 function q_elliptic_coax(focal_distance, inner_xi, outer_xi, m, n, even, kind)
     check_confocal_elliptic_coax(focal_distance, inner_xi, outer_xi)
     elliptic_coax_indices(m, n, even, kind)
-    f(q) = elliptic_coax_determinant_tuple(q, focal_distance, inner_xi, outer_xi, m, even, kind)
-    return find_n_zero_ewg(f, m, n, kind; inc_iters=900, max_iters=90, tol=1.0e-10)
+    s = 2 * cosh(outer_xi) # q = (x / s)^2 with x = kc * outer_a
+    f(x) = elliptic_coax_determinant((x / s)^2, focal_distance, inner_xi, outer_xi, m, even, kind)
+    return (find_kca_ewg(f, m, n) / s)^2
 end
 
 """
@@ -127,8 +113,8 @@ function ConfocalEllipticCoaxMode(focal_distance, inner_xi, outer_xi, m, n, even
     elliptic_coax_indices(m, n, even, kind)
     q = q_elliptic_coax(focal_distance, inner_xi, outer_xi, m, n, even, kind)
     kc = 2 * sqrt(q) / focal_distance
-    coeff = elliptic_coax_coeff(m, q, even)
-    radial_a, radial_b = elliptic_coax_boundary_coefficients(m, q, coeff, inner_xi, even, kind)
+    coeff = mathieu_series(m, q, even)
+    radial_a, radial_b = elliptic_coax_boundary_coefficients(coeff, inner_xi, kind)
     return ConfocalEllipticCoaxMode(focal_distance, inner_xi, outer_xi, m, n, even, kind, q, kc, coeff, radial_a, radial_b)
 end
 
@@ -136,7 +122,7 @@ mode_label_elliptic_coax(mode::ConfocalEllipticCoaxMode) = mode.kind == :TE ? (m
 
 function elliptic_coax_modal_f(mode::ConfocalEllipticCoaxMode, ξ, η)
     U, Uξ = elliptic_coax_radial_value(mode, ξ)
-    V, Vη = elliptic_coax_angular(mode.m, mode.coeff, mode.q, η, mode.even)
+    V, Vη = angular_value(mode.coeff, η)
     return (Uξ * V, U * Vη, U * V)
 end
 
@@ -144,6 +130,12 @@ end
 
 ∇ψ(mode::ConfocalEllipticCoaxMode, ξ, η) = elliptic_coax_modal_f(mode, ξ, η)[1:2]
 
+"""
+    te_elliptic_coax_fields(ξ, η, focal_distance, inner_xi, outer_xi, m, n, even, f, μᵣ, εᵣ)
+    te_elliptic_coax_fields(mode::ConfocalEllipticCoaxMode, ξ, η, f, μᵣ, εᵣ)
+
+Return `(Eξ, Eη, Ez, Hξ, Hη, Hz)` of a TE mode. Build the mode once to evaluate many points.
+"""
 function te_elliptic_coax_fields(mode::ConfocalEllipticCoaxMode, ξ, η, c_e, c_h)
     mode.kind == :TE || throw(ArgumentError("mode must be TE"))
     ∂ψᵢ, ∂ψⱼ, ψₖ = elliptic_coax_modal_f(mode, ξ, η)
@@ -157,6 +149,12 @@ function te_elliptic_coax_fields(mode::ConfocalEllipticCoaxMode, ξ, η, c_e, c_
     return (Eξ, Eη, Ez, Hξ, Hη, Hz)
 end
 
+"""
+    tm_elliptic_coax_fields(ξ, η, focal_distance, inner_xi, outer_xi, m, n, even, f, μᵣ, εᵣ)
+    tm_elliptic_coax_fields(mode::ConfocalEllipticCoaxMode, ξ, η, f, μᵣ, εᵣ)
+
+Return `(Eξ, Eη, Ez, Hξ, Hη, Hz)` of a TM mode. Build the mode once to evaluate many points.
+"""
 function tm_elliptic_coax_fields(mode::ConfocalEllipticCoaxMode, ξ, η, c_e, c_h)
     mode.kind == :TM || throw(ArgumentError("mode must be TM"))
     ∂ψᵢ, ∂ψⱼ, ψₖ = elliptic_coax_modal_f(mode, ξ, η)
@@ -194,6 +192,11 @@ function tm_elliptic_coax_fields(ξ, η, focal_distance, inner_xi, outer_xi, m, 
     return tm_elliptic_coax_fields(ConfocalEllipticCoaxMode(focal_distance, inner_xi, outer_xi, m, n, even, :TM), ξ, η, f, μᵣ, εᵣ)
 end
 
+"""
+    tem_elliptic_coax_fields(ξ, η, focal_distance, inner_xi, outer_xi, μᵣ, εᵣ)
+
+Return `(Eξ, Eη, Ez, Hξ, Hη, Hz)` of the TEM mode, normalized to unit power.
+"""
 function tem_elliptic_coax_fields(ξ, η, focal_distance, inner_xi, outer_xi, μᵣ, εᵣ)
     check_confocal_elliptic_coax(focal_distance, inner_xi, outer_xi)
     ε = εᵣ * _εₒ
@@ -222,8 +225,18 @@ function elliptic_coax_modal_power_1d(mode::ConfocalEllipticCoaxMode, β, f, μ�
     return 0.5 * factor * (A_v * Iup + A_vp * Iu)
 end
 
+"""
+    te_normalization_elliptic_coax(mode, β, f, μᵣ, εᵣ; kwargs...)
+
+Factor that scales the TE fields of `mode` to unit power.
+"""
 te_normalization_elliptic_coax(mode::ConfocalEllipticCoaxMode, β, f, μᵣ, εᵣ; kwargs...) = mode.kind == :TE ? sqrt(1 / elliptic_coax_modal_power_1d(mode, β, f, μᵣ, εᵣ; kwargs...)) : throw(ArgumentError("mode must be TE"))
 
+"""
+    tm_normalization_elliptic_coax(mode, β, f, μᵣ, εᵣ; kwargs...)
+
+Factor that scales the TM fields of `mode` to unit power.
+"""
 tm_normalization_elliptic_coax(mode::ConfocalEllipticCoaxMode, β, f, μᵣ, εᵣ; kwargs...) = mode.kind == :TM ? sqrt(1 / elliptic_coax_modal_power_1d(mode, β, f, μᵣ, εᵣ; kwargs...)) : throw(ArgumentError("mode must be TM"))
 
 function te_normalization_elliptic_coax(focal_distance, inner_xi, outer_xi, m, n, even, β, f, μᵣ, εᵣ; kwargs...)
@@ -236,6 +249,11 @@ function tm_normalization_elliptic_coax(focal_distance, inner_xi, outer_xi, m, n
     return tm_normalization_elliptic_coax(mode, β, f, μᵣ, εᵣ; kwargs...)
 end
 
+"""
+    first_n_modes_elliptic_coax(N, focal_distance, inner_xi, outer_xi)
+
+Return the first `N` modes as `(kind, m, n, kc)` sorted by cutoff, starting with TEM.
+"""
 function first_n_modes_elliptic_coax(N, focal_distance, inner_xi, outer_xi)
     check_confocal_elliptic_coax(focal_distance, inner_xi, outer_xi)
     N <= 0 && return Tuple{Symbol, Int, Int, Float64}[]

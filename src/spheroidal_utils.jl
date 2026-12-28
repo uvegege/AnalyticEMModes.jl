@@ -202,7 +202,7 @@ function SpheroidalB(m, n, c)
     m > n && throw(ArgumentError("n must be >= m"))
     λ = SpheroidalWaveFunctions.cv_matrix(m, n, c)
     dr = SpheroidalWaveFunctions.compute_dr2_mix(m ,n, c, λ)
-    c2k = SpheroidalWaveFunctions.compute_c2k(m, n, dr)
+    c2k = SpheroidalWaveFunctions.compute_c2k(m, n, c, λ, dr)
     return SpheroidalB(m, n, c, λ, dr, c2k)
 end
 
@@ -211,21 +211,39 @@ function SpheroidalB(m, n, c::Complex)
     spheroidal_c = im * c
     λ = SpheroidalWaveFunctions.cv_matrix(m, n, spheroidal_c)
     dr = SpheroidalWaveFunctions.compute_dr2_mix(m, n, spheroidal_c, λ)
-    c2k = SpheroidalWaveFunctions.compute_c2k(m, n, dr)
+    c2k = SpheroidalWaveFunctions.compute_c2k(m, n, spheroidal_c, λ, dr)
     return SpheroidalB(m, n, c, λ, dr, c2k)
+end
+
+# Angular function and derivative. Use the Legendre expansion in the oscillatory region,
+# the polar series near the prolate poles and the central series near the oblate equator.
+function angular_pair(b::SpheroidalB{I, T, T}, η) where {I, T}
+    (; m, n, c, λ, dr, c2k) = b
+    if SpheroidalWaveFunctions.use_angular_series(m, c, false, λ, η)
+        return prolate_angular_ps(m, n, c, λ, c2k, η)
+    end
+    return prolate_angular_leg(m, n, c, λ, dr, η)
+end
+
+function angular_pair(b::SpheroidalB{I, T, Complex{T}}, η) where {I, T}
+    (; m, n, c, λ, dr) = b
+    if SpheroidalWaveFunctions.use_angular_series(m, c, true, λ, η)
+        return oblate_angular_ps_center(m, n, c, λ, η)
+    end
+    return oblate_angular_leg(m, n, c, λ, dr, η)
 end
 
 # Functions, partial derivative and second partial derivative
 function evaluate_angular(b::SpheroidalB{I, T, T}, η) where {I, T}
     (; m, n, c, λ, dr, c2k) = b
-    S, ∂S = prolate_angular_ps(m, n, c, λ, c2k, η)
+    S, ∂S = angular_pair(b, η)
     ∂²S = ((2*η*∂S - (λ - c^2*η^2 - m^2/(1 - η^2))*S) / (1 - η^2))
     return S, ∂S, ∂²S
 end
 
 function evaluate_angular(b::SpheroidalB{I, T, Complex{T}}, η) where {I, T}
     (; m, n, c, λ, dr, c2k) = b
-    S, ∂S = oblate_angular_ps(m, n, c, λ, c2k, η)
+    S, ∂S = angular_pair(b, η)
     ∂²S = ((2*η*∂S - (λ + c^2*η^2 - m^2/(1 - η^2))*S) / (1 - η^2))
     return S, ∂S, ∂²S
 end
@@ -241,23 +259,21 @@ function evaluate_radial1(b::SpheroidalB{I, T, Complex{T}}, ξ) where {I, T}
     (; m, n, c, λ, dr, c2k) = b
     R, ∂R = oblate_radial1(m, n, c, λ, dr, ξ)
     ξ = abs(ξ)
-    ∂R = ∂R - 2*m*R / (ξ * (ξ^2 + 1))
     ∂²R = ((-2ξ*∂R + (λ - c^2*ξ^2 - m^2/(ξ^2 + 1))*R) / (ξ^2 + 1))
     return R, ∂R, ∂²R
 end
 
 function evaluate_radial2(b::SpheroidalB{I, T, T}, ξ) where {I, T}
     (; m, n, c, λ, dr, c2k) = b
-    R, ∂R = prolate_radial2(m, n, c, λ, dr, ξ)
+    R, ∂R = prolate_radial2(m, n, c, λ, ξ)
     ∂²R = ((-2ξ*∂R + (λ - c^2*ξ^2 + m^2/(ξ^2 - 1))*R) / (ξ^2 - 1))
     return R, ∂R, ∂²R
 end
 
 function evaluate_radial2(b::SpheroidalB{I, T, Complex{T}}, ξ) where {I, T}
     (; m, n, c, λ, dr, c2k) = b
-    R, ∂R = oblate_radial2(m, n, c, λ, dr, ξ)
+    R, ∂R = oblate_radial2(m, n, c, λ, ξ)
     ξ = abs(ξ)
-    ∂R = ∂R - 2*m*R / (ξ * (ξ^2 + 1))
     ∂²R = ((-2ξ*∂R + (λ - c^2*ξ^2 - m^2/(ξ^2 + 1))*R) / (ξ^2 + 1))
     return R, ∂R, ∂²R
 end
@@ -266,7 +282,7 @@ end
 function evaluate_radial3(b::SpheroidalB{I, T, T}, ξ) where {I, T}
     (; m, n, c, λ, dr, c2k) = b
     R, ∂R = prolate_radial1(m, n, c, λ, dr, ξ)
-    R2, ∂R2 = prolate_radial2(m, n, c, λ, dr, ξ)
+    R2, ∂R2 = prolate_radial2(m, n, c, λ, ξ)
     ∂²R = ((-2ξ*∂R + (λ - c^2*ξ^2 + m^2/(ξ^2 - 1))*R) / (ξ^2 - 1))
     ∂²R2 = ((-2ξ*∂R2 + (λ - c^2*ξ^2 + m^2/(ξ^2 - 1))*R2) / (ξ^2 - 1))
     return R + im * R2, ∂R + im * ∂R2, ∂²R + im * ∂²R2
@@ -282,7 +298,7 @@ end
 function evaluate_radial4(b::SpheroidalB{I, T, T}, ξ) where {I, T}
     (; m, n, c, λ, dr, c2k) = b
     R, ∂R = prolate_radial1(m, n, c, λ, dr, ξ)
-    R2, ∂R2 = prolate_radial2(m, n, c, λ, dr, ξ)
+    R2, ∂R2 = prolate_radial2(m, n, c, λ, ξ)
     ∂²R = ((-2ξ*∂R + (λ - c^2*ξ^2 + m^2/(ξ^2 - 1))*R) / (ξ^2 - 1))
     ∂²R2 = ((-2ξ*∂R2 + (λ - c^2*ξ^2 + m^2/(ξ^2 - 1))*R2) / (ξ^2 - 1))
     return R - im * R2, ∂R - im * ∂R2, ∂²R - im * ∂²R2
@@ -335,7 +351,7 @@ end
 
 function evaluate(b::SpheroidalB{I, T, T}, η, ϕ) where {I, T}
     (; m, n, c, λ, dr, c2k) = b
-    S, dS = prolate_angular_ps(m, n, c, λ, c2k, η)
+    S, dS = angular_pair(b, η)
     A = cis(m * ϕ)
     dA = im*m*A
     return S * A, S * dA, dS * A
@@ -343,7 +359,7 @@ end
 
 function evaluate(b::SpheroidalB{I, T, Complex{T}}, η, ϕ) where {I, T}
     (; m, n, c, λ, dr, c2k) = b
-    S, dS = oblate_angular_ps(m, n, c, λ, c2k, η)
+    S, dS = angular_pair(b, η)
     A = cis(m * ϕ)
     dA = im*m*A
     return S * A, S * dA, dS * A
@@ -351,7 +367,7 @@ end
 
 function evaluate_real(b::SpheroidalB{I, T, T}, η, ϕ) where {I, T}
     (; m, n, c, λ, dr, c2k) = b
-    S, dS = prolate_angular_ps(m, n, c, λ, c2k, η)
+    S, dS = angular_pair(b, η)
     sm, cm = sincos(m * ϕ)
     dsm, dcm = m*cm, -m*sm
     return S * sm, S * dsm, dS * sm, S * cm, S * dcm, dS * cm
@@ -359,7 +375,7 @@ end
 
 function evaluate_real(b::SpheroidalB{I, T, Complex{T}}, η, ϕ) where {I, T}
     (; m, n, c, λ, dr, c2k) = b
-    S, dS =  oblate_angular_ps(m, n, c, λ, c2k, η)
+    S, dS = angular_pair(b, η)
     sm, cm = sincos(m * ϕ)
     dsm, dcm = m*cm, -m*sm
     return S * sm, S * dsm, dS * sm, S * cm, S * dcm, dS * cm
@@ -445,15 +461,33 @@ function compute_radial1_with_derivatives(basis::SpheroidalBasis{I, T}, r) where
     return R, ∂R, ∂²R
 end
 
+# R₂ at all points in one call: the inward continuation is shared between points.
+radial2_pairs(b::SpheroidalB{I, T, T}, ξs) where {I, T} = prolate_radial2(b.m, b.n, b.c, b.λ, ξs)
+radial2_pairs(b::SpheroidalB{I, T, Complex{T}}, ξs) where {I, T} = oblate_radial2(b.m, b.n, b.c, b.λ, ξs)
+
+# Second derivative from the radial differential equation.
+function radial_second_derivative(b::SpheroidalB{I, T, T}, ξ, R, ∂R) where {I, T}
+    (; m, c, λ) = b
+    return (-2ξ*∂R + (λ - c^2*ξ^2 + m^2/(ξ^2 - 1))*R) / (ξ^2 - 1)
+end
+
+function radial_second_derivative(b::SpheroidalB{I, T, Complex{T}}, ξ, R, ∂R) where {I, T}
+    (; m, c, λ) = b
+    return (-2ξ*∂R + (λ - c^2*ξ^2 - m^2/(ξ^2 + 1))*R) / (ξ^2 + 1)
+end
+
 function compute_radial2_with_derivatives(basis::SpheroidalBasis{I, T}, r) where {I, T}
     N = length(basis.basis)
     R   = Matrix{Complex{T}}(undef, length(r), N)
     ∂R  = Matrix{Complex{T}}(undef, length(r), N)
     ∂²R = Matrix{Complex{T}}(undef, length(r), N)
     for b_idx in eachindex(basis.basis)
+        b = basis.basis[b_idx]
+        pairs = radial2_pairs(b, r)
         for r_idx in eachindex(r)
             ξ = r[r_idx]
-            Rval, ∂Rval, ∂²Rval = evaluate_radial2(basis.basis[b_idx], ξ)
+            Rval, ∂Rval = pairs[r_idx]
+            ∂²Rval = radial_second_derivative(b, ξ, Rval, ∂Rval)
             R[r_idx, b_idx]   = Rval
             ∂R[r_idx, b_idx]  = ∂Rval
             ∂²R[r_idx, b_idx] = ∂²Rval
@@ -468,9 +502,14 @@ function compute_radial3_with_derivatives(basis::SpheroidalBasis{I, T}, r) where
     ∂R  = Matrix{Complex{T}}(undef, length(r), N)
     ∂²R = Matrix{Complex{T}}(undef, length(r), N)
     for b_idx in eachindex(basis.basis)
+        b = basis.basis[b_idx]
+        pairs = radial2_pairs(b, r)
         for r_idx in eachindex(r)
             ξ = r[r_idx]
-            Rval, ∂Rval, ∂²Rval = evaluate_radial3(basis.basis[b_idx], ξ)
+            R1, ∂R1, ∂²R1 = evaluate_radial1(b, ξ)
+            R2, ∂R2 = pairs[r_idx]
+            ∂²R2 = radial_second_derivative(b, ξ, R2, ∂R2)
+            Rval, ∂Rval, ∂²Rval = R1 + im * R2, ∂R1 + im * ∂R2, ∂²R1 + im * ∂²R2
             R[r_idx, b_idx]   = Rval
             ∂R[r_idx, b_idx]  = ∂Rval
             ∂²R[r_idx, b_idx] = ∂²Rval
@@ -485,9 +524,14 @@ function compute_radial4_with_derivatives(basis::SpheroidalBasis{I, T}, r) where
     ∂R  = Matrix{Complex{T}}(undef, length(r), N)
     ∂²R = Matrix{Complex{T}}(undef, length(r), N)
     for b_idx in eachindex(basis.basis)
+        b = basis.basis[b_idx]
+        pairs = radial2_pairs(b, r)
         for r_idx in eachindex(r)
             ξ = r[r_idx]
-            Rval, ∂Rval, ∂²Rval = evaluate_radial4(basis.basis[b_idx], ξ)
+            R1, ∂R1, ∂²R1 = evaluate_radial1(b, ξ)
+            R2, ∂R2 = pairs[r_idx]
+            ∂²R2 = radial_second_derivative(b, ξ, R2, ∂R2)
+            Rval, ∂Rval, ∂²Rval = R1 - im * R2, ∂R1 - im * ∂R2, ∂²R1 - im * ∂²R2
             R[r_idx, b_idx]   = Rval
             ∂R[r_idx, b_idx]  = ∂Rval
             ∂²R[r_idx, b_idx] = ∂²Rval

@@ -1,6 +1,8 @@
-using MathieuF
-#using LinearAlgebra
-include("./mathieu_functions.jl")
+using MathieuWaveFunctions
+
+# Mathieu series of one mode and its radial function of the given kind.
+mathieu_series(m, q, even) = MathieuSeries(m, q, even ? :even : :odd)
+radial_mathieu(kind, s, ξ) = s.parity === :even ? mathieu_Mce(kind, s, ξ) : mathieu_Mse(kind, s, ξ)
 
 # References:
 # Modes of Elliptical Waveguides; A Correction. D.A Goldberg, L.J. Laslett and R.A. Rimmer 
@@ -12,44 +14,52 @@ include("./mathieu_functions.jl")
 Even Radial Mathieu function and its derivative. It's equivalent to the Modified Mathieu Function of first kind of order `m` with parameter `q` evaluated at `z`.
 
 # Arguments
-- `m`: Order of the Mathieu function
+- `m`: Order of the Mathieu function (`m ≥ 0`)
 - `q`: Parameter related to the geometry (q = (kc*ρ)²/4)
-- `z`: Coordinate (typically ξ)
+- `z`: Coordinate (typically ξ). Arrays share one set of coefficients.
 """
 Ce_m(m, q, z) = mathieu_Mce(1, m, q, z)
+Ce_m(m, q, z::AbstractArray) = radial_mathieu.(1, Ref(mathieu_series(m, q, true)), z)
+
 """
     Se_m(m, q, z)
 
 Odd Radial Mathieu function and its derivative. It's equivalent to the Modified Mathieu Function of first kind of order `m` with parameter `q` evaluated at `z`.
 
 # Arguments
-- `m`: Order of the Mathieu function
+- `m`: Order of the Mathieu function (`m ≥ 1`)
 - `q`: Parameter related to the geometry (q = (kc*ρ)²/4)
-- `z`: Coordinate (typically ξ)
+- `z`: Coordinate (typically ξ). Arrays share one set of coefficients.
 """
 Se_m(m, q, z) = mathieu_Mse(1, m, q, z)
+Se_m(m, q, z::AbstractArray) = radial_mathieu.(1, Ref(mathieu_series(m, q, false)), z)
+
 """
     ce_m(m, q, z)
 
 Even angular Mathieu function of order `m` with parameter `q` evaluated at `z` and its derivative.
 
 # Arguments
-- `m`: Order of the Mathieu function
+- `m`: Order of the Mathieu function (`m ≥ 0`)
 - `q`: Parameter related to the geometry (q = (kc*ρ)²/4)
-- `z`: Coordinate (typically η)
+- `z`: Coordinate (typically η). Arrays share one set of coefficients.
 """
-ce_m(m::Int, q, z) = mathieu_ce(m, q, z)
+ce_m(m, q, z) = mathieu_ce(m, q, z)
+ce_m(m, q, z::AbstractArray) = mathieu_ce.(Ref(mathieu_series(m, q, true)), z)
+
 """
     se_m(m, q, z)
 
 Odd angular Mathieu function of order `m` with parameter `q` evaluated at `z` and its derivative.
 
 # Arguments
-- `m`: Order of the Mathieu function
+- `m`: Order of the Mathieu function (`m ≥ 1`)
 - `q`: Parameter related to the geometry (q = (kc*ρ)²/4)
-- `z`: Coordinate (typically η)
+- `z`: Coordinate (typically η). Arrays share one set of coefficients.
 """
-se_m(m::Int, q, z) = mathieu_se(m, q, z)
+se_m(m, q, z) = mathieu_se(m, q, z)
+se_m(m, q, z::AbstractArray) = mathieu_se.(Ref(mathieu_series(m, q, false)), z)
+
 
 
 """
@@ -59,8 +69,8 @@ Modal functions for a TE/TM mode on a elliptical waveguide. Return (∂Fz/∂ξ,
 """
 function elliptic_modal_f(ξ, η, m, q, coeff, even)
 
-    U, U¹ = even ? Mce_kernel(1, m, coeff, q, ξ) : Mse_kernel(1, m, coeff, q, ξ)
-    V, V¹ = even ? ce_kernel(m, coeff, q, η) : se_kernel(m, coeff, q, η)
+    U, U¹ = radial_mathieu(1, coeff, ξ)
+    V, V¹ = angular_value(coeff, η)
 
     ∂ψᵢ = U¹ * V 
     ∂ψⱼ = U  * V¹ 
@@ -84,7 +94,7 @@ Computes the electric and magnetic field components of a TE_{c/s,m,n} mode in an
 - `m`: Mode order
 - `n`: Radial mode index (used with a, b)
 - `even`: `true` for even modes (c), `false` for odd modes (s)
-- `coeff`: Mathieu function coefficients
+- `coeff`: `MathieuSeries` of the mode, `MathieuSeries(m, q, even ? :even : :odd)`
 - `q`: Parameter q = (kc*ρ)²/4
 - `f`: Frequency in Hz
 - `μᵣ`: Relative permeability
@@ -113,8 +123,7 @@ function te_ewg_fields(ξ, η, a, b, m, n, even, f, μᵣ, εᵣ)
     ρ = sqrt(a^2-b^2)
     kc = kc_ewg(a, b, m, n, even ,:TE)
     q = (kc*ρ)^2/4
-    c = even ? MathieuCharA(m, q) : MathieuCharB(m, q)
-    coeff = even ? mathieu_a_coeff(m, q, c, 100) : mathieu_b_coeff(m, q, c, 100)
+    coeff = mathieu_series(m, q, even)
     β = phase_constant(kc, f, μᵣ, εᵣ)
     c_e, c_h = te_coefficients(kc, β, f, μᵣ, εᵣ)
     (Eξ, Eη, Ez, Hξ, Hη, Hz) = te_ewg_fields(ξ, η, ρ, m, even, coeff, q, c_e, c_h)
@@ -125,8 +134,7 @@ function te_ewg_fields(ξ::AbstractArray{T, N}, η::AbstractArray{T, N}, a, b, m
     ρ = sqrt(a^2-b^2)
     kc = kc_ewg(a, b, m, n, even ,:TE)
     q = (kc*ρ)^2/4
-    c = even ? MathieuCharA(m, q) : MathieuCharB(m, q)
-    coeff = even ? mathieu_a_coeff(m, q, c, 100) : mathieu_b_coeff(m, q, c, 100)
+    coeff = mathieu_series(m, q, even)
     β = phase_constant(kc, f, μᵣ, εᵣ)
     c_e, c_h = te_coefficients(kc, β, f, μᵣ, εᵣ)
     fields = similar(ξ, NTuple{6, Complex{T}})
@@ -152,7 +160,7 @@ Computes the electric and magnetic field components of a TM_{c/s,m,n} mode in an
 - `m`: Mode order
 - `n`: Radial mode index (used with a, b)
 - `even`: `true` for even modes (c), `false` for odd modes (s)
-- `coeff`: Mathieu function coefficients
+- `coeff`: `MathieuSeries` of the mode, `MathieuSeries(m, q, even ? :even : :odd)`
 - `q`: Parameter q = (kc*ρ)²/4
 - `f`: Frequency in Hz
 - `μᵣ`: Relative permeability
@@ -181,8 +189,7 @@ function tm_ewg_fields(ξ, η, a, b, m, n, even, f, μᵣ, εᵣ)
     ρ = sqrt(a^2-b^2)
     kc = kc_ewg(a, b, m, n, even ,:TM)
     q = (kc*ρ)^2/4
-    c = even ? MathieuCharA(m, q) : MathieuCharB(m, q)
-    coeff = even ? mathieu_a_coeff(m, q, c, 100) : mathieu_b_coeff(m, q, c, 100)
+    coeff = mathieu_series(m, q, even)
     β = phase_constant(kc, f, μᵣ, εᵣ)
     c_e, c_h = tm_coefficients(kc, β, f, μᵣ, εᵣ)
     (Eξ, Eη, Ez, Hξ, Hη, Hz) = tm_ewg_fields(ξ, η, ρ, m, even, coeff, q, c_e, c_h)
@@ -193,8 +200,7 @@ function tm_ewg_fields(ξ::AbstractArray{T, N}, η::AbstractArray{T, N}, a, b, m
     ρ = sqrt(a^2-b^2)
     kc = kc_ewg(a, b, m, n, even ,:TM)
     q = (kc*ρ)^2/4
-    c = even ? MathieuCharA(m, q) : MathieuCharB(m, q)
-    coeff = even ? mathieu_a_coeff(m, q, c, 100) : mathieu_b_coeff(m, q, c, 100)
+    coeff = mathieu_series(m, q, even)
     β = phase_constant(kc, f, μᵣ, εᵣ)
     c_e, c_h = tm_coefficients(kc, β, f, μᵣ, εᵣ)
 
@@ -206,6 +212,35 @@ function tm_ewg_fields(ξ::AbstractArray{T, N}, η::AbstractArray{T, N}, a, b, m
     return fields
 end
 
+
+"""
+    find_kca_ewg(f, m, n; step=0.5, max_steps=10_000)
+
+Return the `n`-th zero of `f(x)`, with `x = kc*a`. The radial Mathieu functions and
+their derivatives have no zeros for `0 < x < m`, so the scan starts there. The step is
+well below the separation between zeros, which is about π or larger.
+"""
+function find_kca_ewg(f::F, m, n; step=0.5, max_steps=10_000) where F
+    n == 0 && return 0.0
+    x1 = float(max(m, 1))
+    f1 = f(x1)
+    for _ in 1:max_steps
+        x2 = x1 + step
+        f2 = f(x2)
+        if sign(f1) != sign(f2)
+            n -= 1
+            if n == 0
+                while x2 - x1 > 4 * eps(x2)
+                    xc = (x1 + x2) / 2
+                    sign(f(xc)) == sign(f1) ? (x1 = xc) : (x2 = xc)
+                end
+                return (x1 + x2) / 2
+            end
+        end
+        x1, f1 = x2, f2
+    end
+    throw(ErrorException("elliptic cutoff not found"))
+end
 
 #TODO: Check m >> 1
 """
@@ -232,24 +267,12 @@ appropriate Mathieu function or its derivative.
 - For TE modes, the zeros of their derivatives Ceₘ′ or Seₘ′ are used.
 """
 function kc_ewg(a, b, m, n, even, T)
+    T == :TE || T == :TM || throw(ArgumentError("mode type must be :TE or :TM"))
     ρ = sqrt(a^2 - b^2)
-    e = ρ / a
-    ξ = acosh(1 / e)
-    if T == :TM
-        if even
-            return sqrt(4*find_n_zero_ewg(q->Ce_m(m, q, ξ), m, n, T))/ρ
-        else
-            return sqrt(4*find_n_zero_ewg(q->Se_m(m, q, ξ), m, n, T))/ρ
-        end
-    elseif T == :TE
-        if even
-            return sqrt(4*find_n_zero_ewg(q->Ce_m(m, q, ξ)[2], m, n, T))/ρ
-        else
-            return sqrt(4*find_n_zero_ewg(q->Se_m(m, q, ξ)[2], m, n, T))/ρ
-        end
-    else 
-        @error "Not supported mode"
-    end
+    ξ = acosh(a / ρ)
+    U = even ? Ce_m : Se_m
+    i = T == :TM ? 1 : 2
+    return find_kca_ewg(x -> U(m, (x * ρ / a)^2 / 4, ξ)[i], m, n) / a
 end
 
 """
@@ -324,7 +347,7 @@ indistinguishable from machine-precision exact.
 # Arguments
 - `m`: Azimuthal mode index
 - `q`: Mathieu parameter q = (kc·ρ)²/4
-- `coeff`: Fourier coefficients from `mathieu_a_coeff` (even) or `mathieu_b_coeff` (odd)
+- `coeff`: `MathieuSeries` of the mode
 - `even`: `true` for `ce_m` (even), `false` for `se_m` (odd)
 - `Nη`: Number of quadrature points (default 4096)
 
@@ -347,11 +370,7 @@ function Av_Avp_from_kernels(m::Int, q, coeff; even::Bool=true, Nη::Int=4096)
     # trapecio periódico: suma uniforme sin endpoints duplicados
     for j in 0:Nη-1
         η = j * Δη
-        if even
-            V, Vη = ce_kernel(m, coeff, q, η)
-        else
-            V, Vη = se_kernel(m, coeff, q, η)
-        end
+        V, Vη = angular_value(coeff, η)
         Av  += abs2(V)
         Avp += abs2(Vη)
     end
@@ -397,7 +416,7 @@ Simpson quadrature.
 - `a`, `b`: Semi-major and semi-minor axes
 - `m`: Azimuthal mode index
 - `q`: Mathieu parameter q = (kc·ρ)²/4
-- `coeff`: Fourier coefficients of the angular Mathieu function
+- `coeff`: `MathieuSeries` of the mode
 - `kc`: Cutoff wavenumber
 - `β`: Phase constant
 - `f`: Frequency in Hz
@@ -424,14 +443,13 @@ function elliptic_modal_power_1d(a, b, m::Int, q, coeff, kc, β, f, μᵣ, εᵣ
 
     A_v, A_vp = Av_Avp_from_kernels(m, q, coeff; even=even, Nη=Nη)
 
-    radial = even ? Mce_kernel : Mse_kernel
 
     fU(ξ) = begin
-        U, _ = radial(1, m, coeff, q, ξ)
+        U, _ = radial_mathieu(1, coeff, ξ)
         abs2(U)
     end
     fUp(ξ) = begin
-        _, Uξ = radial(1, m, coeff, q, ξ)
+        _, Uξ = radial_mathieu(1, coeff, ξ)
         abs2(Uξ)
     end
 
@@ -464,7 +482,7 @@ The power integral decomposes as:
   on the Fourier-series of `ce_m`/`se_m` (Parseval-equivalent, see
   [`Av_Avp_from_kernels`]).
 - **Radial part** (`I_U`, `I_U′`): 1D adaptive numerical integration of the Modified
-  Mathieu functions over ξ ∈ [0, ξ₀] (no closed-form Lommel analog exists).
+  Mathieu functions over `ξ ∈ [0, ξ₀]` (no closed-form Lommel analog exists).
 
 # Arguments
 - `a`, `b`: Semi-major and semi-minor axes
@@ -482,8 +500,7 @@ Forwarded to `elliptic_modal_power_1d` (`Nη`, `rtol`, `atol`, `maxdepth`).
 function te_normalization_ewg(a, b, m::Int, even::Bool, kc, β, f, μᵣ, εᵣ; kwargs...)
     ρ = sqrt(a^2 - b^2)
     q = (kc * ρ)^2 / 4
-    c = even ? MathieuCharA(m, q) : MathieuCharB(m, q)
-    coeff = even ? mathieu_a_coeff(m, q, c, 100) : mathieu_b_coeff(m, q, c, 100)
+    coeff = mathieu_series(m, q, even)
     P = elliptic_modal_power_1d(a, b, m, q, coeff, kc, β, f, μᵣ, εᵣ;
                                            pol=:TE, even=even, kwargs...)
     return sqrt(1 / P)
@@ -506,7 +523,7 @@ The power integral decomposes as:
   on the Fourier-series of `ce_m`/`se_m` (Parseval-equivalent, see
   [`Av_Avp_from_kernels`]).
 - **Radial part** (`I_U`, `I_U′`): 1D adaptive numerical integration of the Modified
-  Mathieu functions over ξ ∈ [0, ξ₀] (no closed-form Lommel analog exists).
+  Mathieu functions over `ξ ∈ [0, ξ₀]` (no closed-form Lommel analog exists).
 
 # Arguments
 - `a`, `b`: Semi-major and semi-minor axes
@@ -524,8 +541,7 @@ Forwarded to `elliptic_modal_power_1d` (`Nη`, `rtol`, `atol`, `maxdepth`).
 function tm_normalization_ewg(a, b, m::Int, even::Bool, kc, β, f, μᵣ, εᵣ; kwargs...)
     ρ = sqrt(a^2 - b^2)
     q = (kc * ρ)^2 / 4
-    c = even ? MathieuCharA(m, q) : MathieuCharB(m, q)
-    coeff = even ? mathieu_a_coeff(m, q, c, 100) : mathieu_b_coeff(m, q, c, 100)
+    coeff = mathieu_series(m, q, even)
     P = elliptic_modal_power_1d(a, b, m, q, coeff, kc, β, f, μᵣ, εᵣ;
                                            pol=:TM, even=even, kwargs...)
     return sqrt(1 / P)

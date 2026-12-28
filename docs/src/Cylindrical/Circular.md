@@ -2,7 +2,7 @@
     ShareDefaultModule = true
 ```
 
-```@setup
+```@setup main
 include("../Assets/docs_include.jl")
 ```
 
@@ -32,7 +32,7 @@ gridap_coords = get_node_coordinates(Ω_domain)
 makie_coords = map(x->Point2(x.data), gridap_coords)
 face_to_nodes = stack(map(x->x, get_cell_node_ids(Ω_domain)))'
 
-A_te, B_te, U_te, V_te = engeimode_gridap(model, :TE, order = 2)
+A_te, B_te, U_te, V_te = eigenmode_gridap(model, :TE, order = 2)
 nev = 20
 λ_te, ϕ_te = eigs(A_te, B_te; nev=nev, which=:SM, maxiter=1200)
 
@@ -64,7 +64,7 @@ The numerical solution shows the magnitude of the longitudinal magnetic field co
 
 We now compute the analytical field solutions using the `te_cwg_fields` and `tm_cwg_fields` functions. For visualization clarity, we show only one polarization (cosine variation) for modes with m > 0. The analytical solutions provide exact field distributions based on Bessel function evaluations.
 
-```@example
+```@example main
 R = 1
 freq = 10e9
 
@@ -120,7 +120,7 @@ The field functions return electromagnetic field components in cylindrical coord
 The following code computes and visualizes the transverse electric field for TE modes and the transverse magnetic field for TM modes, displayed as vector arrow plots:
 
 
-```@example
+```@example main
 
 name = "../Assets/mesh/circular_wg2.msh"
 #cwg_mesh(R; dl = 0.7e-1, name = name)

@@ -2,7 +2,7 @@
     ShareDefaultModule = true
 ```
 
-```@setup
+```@setup main
 include("../Assets/docs_include.jl")
 ```
 
@@ -29,8 +29,8 @@ ellipticwg_mesh(a, b; dl = 0.05, name)
 model = GmshDiscreteModel(name, renumber = false)
 
 
-A_te, B_te, U_te, V_te = engeimode_gridap(model, :TE, order = 2)
-A_tm, B_tm, U_tm, V_tm = engeimode_gridap(model, :TM, order = 2)
+A_te, B_te, U_te, V_te = eigenmode_gridap(model, :TE, order = 2)
+A_tm, B_tm, U_tm, V_tm = eigenmode_gridap(model, :TM, order = 2)
 
 nev = 24
 λ_te, ϕ_te = eigs(A_te, B_te; nev=nev, which=:SM, maxiter=5300)
@@ -97,11 +97,11 @@ TM modes in elliptical waveguides exhibit similar complexity, with field pattern
 
 ## Analytical Solutions
 
-The analytical evaluation of elliptic waveguide modes uses Mathieu functions, which are more computationally intensive than Bessel or trigonometric functions. The field solutions require evaluating both angular Mathieu functions (ceₘ, seₘ for even/odd) and radial Mathieu functions (Ceₘ, Seₘ). To improve computational efficiency, the Mathieu function coefficients can be pre-computed outside the field evaluation calls.
+The analytical evaluation of elliptic waveguide modes uses Mathieu functions, which are more computationally intensive than Bessel or trigonometric functions. The field solutions require evaluating both angular Mathieu functions (ceₘ, seₘ for even/odd) and radial Mathieu functions (Ceₘ, Seₘ). To improve computational efficiency, pass arrays of coordinates: the cutoff and the Mathieu coefficients are then computed only once.
 
 The following code evaluates the analytical **TE** mode fields using `te_ewg_fields`. The parameter `even` determines whether even (true) or odd (false) Mathieu functions are used, corresponding to different mode symmetries and cutoff frequencies.
 
-```@example
+```@example main
 
 using CairoMakie
 
@@ -137,7 +137,7 @@ for (idplot, (m, n, even)) in enumerate(modekind)
     fields = te_ewg_fields(ξcoords, ηcoords, a, b, m, n, even, 100e9, 1.0, 1.0)
     fz = getindex.(fields, 6)
 
-    stitle = even ? L"TE_{c%$m%$n}" : L"TE_{e%$m%$n}"
+    stitle = even ? L"TE_{e%$m%$n}" : L"TE_{o%$m%$n}"
     axi = Axis(fig[jj,ii], title = stitle, titlesize = 20)
     hidedecorations!(axi)
 
@@ -151,11 +151,11 @@ end
 fig
 ```
 
-The visualization shows 20 TE modes with labels indicating even (c) or odd (e) character. Note that for m > 0, both even and odd modes exist with different cutoff frequencies and patterns.
+The visualization shows 20 TE modes with labels indicating even (e) or odd (o) character. Note that for m > 0, both even and odd modes exist with different cutoff frequencies and patterns.
 
 **TM modes** for the same elliptic geometry:
 
-```@example
+```@example main
 
      
 modekind = [(0, 1, true),(1, 1, true),(1, 1, false),(2, 1, true),(2, 1, false),(3, 1, true),
@@ -170,7 +170,7 @@ for (idplot, (m, n, even)) in enumerate(modekind)
     fields = tm_ewg_fields(ξcoords, ηcoords, a, b, m, n, even, 100e9, 1.0, 1.0)
     fz = getindex.(fields, 3)
 
-    stitle = even ? L"TM_{c%$m%$n}" : L"TM_{e%$m%$n}"
+    stitle = even ? L"TM_{e%$m%$n}" : L"TM_{o%$m%$n}"
     axi = Axis(fig[jj,ii], title = stitle, titlesize = 20)
     hidedecorations!(axi)
 
@@ -192,7 +192,7 @@ For elliptic coordinates, the transverse field components require coordinate tra
 
 The following example visualizes the transverse magnetic field for selected TM modes:
 
-```@example
+```@example main
 
 ρ = sqrt(a^2-b^2)
 
@@ -212,7 +212,7 @@ for (idplot, (m, n, even)) in enumerate(modekind)
         return (Fx, Fy)
     end
 
-    stitle = even ? L"TM_{c%$m%$n}" : L"TM_{e%$m%$n}"
+    stitle = even ? L"TM_{e%$m%$n}" : L"TM_{o%$m%$n}"
     axi = Axis(fig[jj,ii], title = stitle, titlesize = 20)
     hidedecorations!(axi)
 

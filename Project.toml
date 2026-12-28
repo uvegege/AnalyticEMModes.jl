@@ -4,22 +4,23 @@ version = "0.3.0"
 
 [deps]
 Bessels = "0e736298-9ec6-45e8-9647-e4fc86a2fe38"
-MathieuF = "1d5ea620-0e37-47ee-af2a-0a7cf7ec3863"
+MathieuWaveFunctions = "9aa4819d-5419-44f4-9a9d-b1ef68479b89"
 SpheriCart = "5caf2b29-02d9-47a3-9434-5931c85ba645"
 SpheroidalWaveFunctions = "02c85723-9d49-4e80-ba06-d2f5c9d5147a"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 
 [compat]
 Bessels = "0.2.8"
-MathieuF = "0.1.5"
+MathieuWaveFunctions = "0.1"
 julia = "1.10"
-SpheriCart = "0.2.3"
-SpheroidalWaveFunctions = "0.2.0"
+SpheriCart = "0.3.0"
+SpheroidalWaveFunctions = "0.3.1"
 StaticArrays = "1.9.15"
 
 [extras]
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test", "Documenter"]
+test = ["Test", "Documenter", "LinearAlgebra"]

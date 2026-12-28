@@ -37,6 +37,8 @@ This package provides closed-form solutions for electric and magnetic field dist
 | Radial         | `radial`| (ρ, φ, z)      | Yes                 |
 | Wedge          | `wedge` | (ρ, φ, z)      | Yes                 |
 | Elliptical       | `ewg` | (ξ, η)           | Yes                  |
+| Elliptic radial | `elliptic_radial` | (ξ, η, z) | Yes             |
+| Confocal elliptic coaxial | `elliptic_coax` | (ξ, η) | Yes           |
 | Spherical      | `sph` | (r, θ, φ)        | Yes                 |
 | Spheroidal      | `spheroidal` | (ξ, η, φ)        | No                 |
 
@@ -105,6 +107,8 @@ This documentation is organized as follows:
 - **[Rectangular Waveguides](Rectangular/rectangular.md)**: Standard rectangular guides
 - **[Triangular Waveguides](Triangular/triangular.md)**: Reflection modes in equilateral, right-isosceles, and half-equilateral guides
 - **[Elliptic Waveguides](Elliptic/elliptic.md)**: Mathieu function solutions
+- **[Elliptic Radial Gallery](Elliptic/elliptic_radial_gallery.md)**: Open elliptic radial guides
+- **[Confocal Elliptic Coax Gallery](Elliptic/confocal_elliptic_coax_gallery.md)**: Analytic and finite-element modes
 - **[Spherical Modes](Spherical/spherical.md)**: Spherical vector waves and mode sets
 - **[Spheroidal Modes](Spheroidal/spheroidal.md)**: Prolate/oblate vector-wave families
 
@@ -144,13 +148,16 @@ Example comparison code is provided in the documentation for each geometry.
 Contributions are welcome! Areas for expansion:
 - Additional geometries with analytical solutions.
 - Additional visualization utilities, like field line plotting.
-- And anything else you think might fit in AnalyticEMMode.jl
+- And anything else you think might fit in AnalyticEMModes.jl
 
 
 ## Acknowledgments
 
 This package builds upon:
-- `Bessels.jl` for Bessel function evaluation
+- `Bessels.jl` for Bessel functions
+- `MathieuWaveFunctions.jl` for Mathieu functions
+- `SpheroidalWaveFunctions.jl` for spheroidal wave functions
+- `SpheriCart.jl` for spherical harmonics
 - Classic EM and waveguide books.
 
 ## Support

@@ -418,8 +418,9 @@ with ``\xi_0 = \text{acosh}(a/\rho)`` being the coordinate of the elliptic bound
 
 The angular Mathieu functions admit a Fourier series representation with coefficients
 ``\{A_k\}`` (``a``-type for even modes) or ``\{B_k\}`` (``b``-type for odd modes).
-Parseval's theorem applied to these series yields ``A_v`` and ``A_{v'}`` exactly in
-terms of the coefficients alone, without any numerical quadrature.
+By Parseval's theorem ``A_v`` and ``A_{v'}`` depend only on the coefficients. The package
+evaluates them with the periodic trapezoidal rule, which is exact for these truncated series
+up to rounding.
 
 ### Radial integrals — 1D numerical
 
@@ -430,10 +431,10 @@ are evaluated by adaptive 1D quadrature over ``\xi \in [0,\xi_0]``.
 
 ### Normalization constant
 
-The normalization factor follows the same expression as in the other waveguide types:
+The normalization factor for unit power is:
 
 ```math
-F_0 = \sqrt{\frac{2}{P}}
+F_0 = \sqrt{\frac{1}{P}}
 ```
 
 ## Power normalization in Triangular Waveguides

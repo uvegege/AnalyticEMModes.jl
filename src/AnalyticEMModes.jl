@@ -1,7 +1,7 @@
 module AnalyticEMModes
 
     using Bessels
-    using MathieuF
+    using MathieuWaveFunctions
     using SpheriCart
     using StaticArrays
     using SpheroidalWaveFunctions
@@ -21,6 +21,7 @@ module AnalyticEMModes
     # Elliptic Coordinates
     include("./ellipticalwg.jl") 
     include("./elliptic_radialwg.jl")
+    include("./confocal_elliptic_coaxwg.jl") # Confocal elliptic coaxial
     
     # Spherical Coordinates
     include("./spherical.jl")
@@ -53,6 +54,9 @@ module AnalyticEMModes
     export kt_elliptic_radial, phase_constant_elliptic_radial, cutoff_frequency_elliptic_radial
     export te_elliptic_radial_fields, tm_elliptic_radial_fields
     export te_normalization_elliptic_radial, tm_normalization_elliptic_radial, first_n_modes_elliptic_radial
+    export EllipticCoax, ConfocalEllipticCoaxMode, kc_elliptic_coax
+    export te_elliptic_coax_fields, tm_elliptic_coax_fields, tem_elliptic_coax_fields
+    export te_normalization_elliptic_coax, tm_normalization_elliptic_coax, first_n_modes_elliptic_coax
     
     export first_n_modes_rwg, first_n_modes_cwg, first_n_modes_coax, first_n_modes_radial, first_n_modes_ewg
     export first_n_modes_equilateral, first_n_modes_right_isosceles, first_n_modes_half_equilateral
